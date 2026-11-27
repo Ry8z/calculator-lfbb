@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculateur de moyenne LFBB</title>
+<style>
+/* G = espace horizontal identique : marge gauche = écart contenu/panneau = marge droite */
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--txt:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--good:#34d399;--bad:#f87171;
+ --side:clamp(340px,28vw,440px);--vw:100vw;--content-max:1100px;
+ --G:max(24px,calc((var(--vw) - var(--content-max) - var(--side)) / 3))}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:20px var(--G) 0 var(--G)}
+main{padding:20px calc(var(--side) + 2 * var(--G)) 20px var(--G)}
+h1{margin:0;font-size:26px}.sub{color:var(--muted);margin:6px 0 0}
+.card{background:var(--card);border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:16px;transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:#475f7d;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.card h2{margin:0 0 12px;font-size:16px}
+input{padding:9px;border-radius:8px;border:1px solid #475569;background:#0b1220;color:var(--txt);font-size:14px;transition:border-color .15s,box-shadow .15s,background .15s;outline:none}
+input:hover{border-color:#64748b;background:#0d1626}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+#field,#playerQ{width:100%}
+button{background:var(--accent);color:#04202e;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s,filter .15s,background .15s}
+button:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 6px 14px rgba(56,189,248,.35)}
+button:active{transform:translateY(0) scale(.97);box-shadow:none}
+button:disabled{opacity:.6;cursor:wait;transform:none}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button.danger:hover{background:var(--bad);color:#2a0a0a;box-shadow:0 6px 14px rgba(248,113,113,.35)}
+button.mini{padding:6px 10px;font-size:12px;margin-top:8px;width:100%}
+.line{display:flex;gap:8px}
+label.fresh{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer}
+label.fresh input{width:auto;padding:0}
+ul{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;position:relative}
+li{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid #475569;border-radius:10px;padding:8px;cursor:grab;transition:border-color .15s,box-shadow .15s,background .15s}
+li:hover{border-color:var(--accent);box-shadow:0 6px 14px rgba(0,0,0,.3);background:#2e3d55}
+li:active{cursor:grabbing}
+li.dragging{opacity:.45;border:2px dashed var(--accent);background:rgba(56,189,248,.12);box-shadow:0 0 18px rgba(56,189,248,.45)}
+li.editing{cursor:text;border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+.handle{color:var(--muted);font-size:16px;transition:color .15s}
+li:hover .handle{color:var(--accent)}
+.pos{width:22px;text-align:center;font-weight:700;color:var(--accent);font-size:12px}
+li input{width:100%;min-width:0;text-align:right}
+li input[readonly]{pointer-events:none;background:transparent;border-color:transparent;font-weight:600}
+.bar{display:flex;gap:8px;margin-top:12px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.chrono{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;min-width:100%}
+th,td{border:1px solid #334155;padding:6px 8px;text-align:right;white-space:nowrap;transition:background .15s}
+th{background:#0e4a6b;color:#fff}
+tbody tr:hover td{background:rgba(56,189,248,.12)}
+tr.avg td{font-weight:700;background:var(--card2)}
+td.best,th.best{background:#2e8b57!important;color:#fff}
+td:hover{background:rgba(56,189,248,.25)!important}
+.final{font-size:22px;font-weight:800;color:var(--good)}
+.steps{display:block}
+.steps li{display:block;cursor:default;font-size:13px;margin-bottom:6px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),border-color .15s,background .15s}
+.steps li:hover{transform:translateX(4px)}
+.steps li.best{border-color:var(--good);background:rgba(52,211,153,.12)}
+.err{color:var(--bad);font-size:12px;margin-top:6px}
+.ok{color:var(--good)}.warn{color:#fbbf24}
+#side{position:fixed;top:50%;right:var(--G);transform:translateY(-50%);width:var(--side);max-height:92vh;overflow:auto;margin:0;z-index:5}
+#side h2{margin-bottom:10px}
+@media (max-width:1200px){
+ header{padding:20px 20px 0}
+ main{padding:20px}
+ #side{position:static;transform:none;width:auto;max-height:none;margin:0 20px 20px}
+}
+table.paliers{min-width:0;width:100%;font-size:14px}
+table.paliers th,table.paliers td{white-space:normal;padding:7px 10px}
+table.paliers th{background:#c8003c;text-align:left}
+table.paliers td{text-align:left}
+table.paliers tr.reached td{background:rgba(52,211,153,.18);font-weight:700}
+table.paliers tr.marker td{background:#fbbf24;color:#1f2937;font-weight:800;text-align:center;border-color:#fbbf24;animation:pulse 1.8s ease-in-out infinite}
+table.paliers tr.marker2 td{background:#38bdf8;color:#04202e;font-weight:800;text-align:center;border-color:#38bdf8}
+@keyframes pulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:inset 0 0 12px 2px rgba(255,255,255,.45)}}
+details.toggle summary{cursor:pointer;font-size:16px;font-weight:700;list-style:none;padding:4px 6px;border-radius:8px;transition:background .15s,color .15s}
+details.toggle summary:hover{background:rgba(56,189,248,.12);color:var(--accent)}
+details.toggle summary::before{content:"▸ ";color:var(--accent);display:inline-block}
+details.toggle[open] summary::before{content:"▾ "}
+details.toggle summary::-webkit-details-marker{display:none}
+details.toggle .steps{margin-top:12px}
+#out>.card{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pname{font-size:18px;font-weight:800}
+.pmeta{color:var(--muted);font-size:13px;margin:2px 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.tile{background:var(--card2);border:2px solid #475569;border-radius:12px;padding:12px;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1),border-color .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.tile.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+.tile .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.tile .r{font-size:30px;font-weight:800;line-height:1.1}
+.tile .p{font-size:13px;color:var(--accent);font-weight:700}
+.tile .s{font-size:11px;color:var(--muted);margin-top:4px}
+footer.legal{font-size:11px;color:var(--muted);margin-top:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><h1>Calculateur de moyenne LFBB</h1>
+<p class="sub">Recherchez un joueur, chargez les points de ses matchs valides par catégorie, puis calculez ou simulez sa moyenne.</p></header>
+<main>
+<div class="card"><h2>Joueur LFBB</h2>
+<div class="line"><input id="playerQ" placeholder="Lien du profil LFBB ou numéro d'affiliation (ex. 30094052)"><button id="loadPlayer">Rechercher</button></div>
+<label class="fresh"><input type="checkbox" id="fresh"> Données fraîches (ignorer le cache)</label>
+<div id="playerMsg" class="note"></div>
+<div id="playerOut"></div>
+<div id="pointsMsg" class="note"></div>
+</div>
+
+<div class="card"><h2>Points des matchs valides (20 maximum)</h2>
+<input id="field" placeholder="Ex. 942; 797; 652; 652; 552; 452; 313; 0">
+<div id="msg" class="err"></div>
+<ul id="list"></ul>
+<div class="note">Glissez-déposez les cases pour les réorganiser. Double-cliquez sur une case pour modifier ses points (Entrée pour valider, Échap pour annuler).</div>
+<div class="bar"><button class="danger" id="clear">Effacer</button><button id="calc" style="margin-left:auto">Calculer</button></div>
+</div>
+<div id="out"></div>
+<footer class="legal">Outil non officiel, indépendant de la LFBB. Les résultats sont donnés à titre indicatif : seul le classement publié par la LFBB fait foi.</footer>
+</main>
+<aside class="card" id="side"><h2>Valeurs des paliers</h2><div id="paliers"></div></aside>
+<script>
+const PALIERS={1:1373,2:951,3:659,4:457,5:316,6:219,7:152,8:105,9:73,10:51,11:35,12:null};
+const BOUNCE='cubic-bezier(.34,1.56,.64,1)',COOLDOWN=180;
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DISC={S:'Simple',D:'Double',M:'Mixte'};
+const ORIGINE={cache:'cache',direct:'chargement direct',prechargement:'préchargé'};
+let pts=[],popIndex=null,lastMove=0,lastAvg=null,player=null,officialDisc='S',query='',searchId=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=2)=>x.toLocaleString('fr-BE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sec=x=>fmt(x,1)+' s';
+function rankFor(avg){for(let r=1;r<=11;r++)if(avg>=PALIERS[r])return r;return 12;}
+
+function syncVw(){document.documentElement.style.setProperty('--vw',document.documentElement.clientWidth+'px');}
+syncVw();window.addEventListener('resize',syncVw);new ResizeObserver(syncVw).observe(document.body);
+
+function chrono(el,label){
+ const t0=performance.now();
+ const draw=()=>{el.innerHTML=`${esc(label)} <span class="chrono">⏱ ${sec((performance.now()-t0)/1000)}</span>`;};
+ draw();const id=setInterval(draw,100);
+ return ()=>{clearInterval(id);return (performance.now()-t0)/1000;};
+}
+const detailTemps=(total,d)=>{
+ if(!d||d._duree==null)return `<span class="chrono">⏱ ${sec(total)}</span>`;
+ const age=d._origine==='cache'?`, données de ${d._age<90?d._age+' s':Math.round(d._age/60)+' min'}`:'';
+ return `<span class="chrono">⏱ ${sec(total)}</span> <span class="note">(serveur : ${sec(d._duree)} · ${ORIGINE[d._origine]||esc(d._origine)}${age})</span>`;
+};
+
+async function api(path,q,refresh=false){
+ if(location.protocol==='file:')throw new Error('Ouvrez cette page via le serveur local : lancez « python server.py » puis allez sur http://127.0.0.1:5000');
+ const r=await fetch(path+'?q='+encodeURIComponent(q)+(refresh?'&refresh=1':''));
+ let d;try{d=await r.json();}catch(e){throw new Error('Réponse invalide du serveur ('+r.status+').');}
+ if(!r.ok)throw new Error(d.erreur||('Erreur '+r.status));
+ return d;
+}
+
+function resetResults(){
+ pts=[];popIndex=null;player=null;query='';officialDisc='S';lastAvg=null;
+ $('field').value='';$('list').innerHTML='';$('out').innerHTML='';$('msg').textContent='';
+ $('playerOut').innerHTML='';$('playerMsg').innerHTML='';$('pointsMsg').innerHTML='';
+ renderPaliers(null);
+}
+async function loadPlayer(){
+ const q=$('playerQ').value.trim();
+ if(!q){$('playerMsg').innerHTML='<span class="err">Entrez un lien de profil ou un numéro d’affiliation.</span>';return;}
+ const myId=++searchId;
+ resetResults();
+ const btn=$('loadPlayer');btn.disabled=true;btn.textContent='Recherche…';
+ const stop=chrono($('playerMsg'),'Lecture du profil LFBB…');
+ try{
+  const d=await api('/api/player',q,$('fresh').checked);
+  const t=stop();
+  if(myId!==searchId)return;
+  player=d;query=d.guid||q;officialDisc=['S','D','M'].find(k=>d.classements&&d.classements[k])||'S';
+  $('playerMsg').innerHTML='<span class="ok">Profil chargé</span> '+detailTemps(t,d);
+  renderPlayer();renderPaliers(lastAvg);
+ }catch(e){
+  const t=stop();
+  if(myId!==searchId)return;
+  player=null;$('playerOut').innerHTML='';
+  $('playerMsg').innerHTML='<span class="err">'+esc(e.message)+'</span> <span class="chrono">⏱ '+sec(t)+'</span>';
+  renderPaliers(lastAvg);
+ }finally{if(myId===searchId){btn.disabled=false;btn.textContent='Rechercher';}}
+}
+async function loadPoints(k,btn){
+ const myId=searchId;
+ btn.disabled=true;const old=btn.textContent;btn.textContent='Chargement…';
+ const stop=chrono($('pointsMsg'),'Lecture des matchs valides ('+DISC[k]+')…');
+ try{
+  const d=await api('/api/rating',query);
+  const t=stop();
+  if(myId!==searchId)return;
+  const r=d.rating&&d.rating[k];
+  if(!r||!r.points||!r.points.length)throw new Error('Aucun match valide trouvé en '+DISC[k].toLowerCase()+(r&&r.matchs_ignores?` (${r.matchs_ignores} match(s) non pris en compte ignoré(s))`:'')+'.');
+  officialDisc=k;
+  pts=r.points.slice(0,20);syncField();renderList();
+  $('msg').textContent='';
+  const tc=performance.now();calculate();
+  let h=`<span class="ok">${pts.length} match(s) valide(s) chargé(s) en ${DISC[k].toLowerCase()}.</span> ${detailTemps(t,d)}<br>Moyenne LFBB : <b>${r.moyenne_montee_lfbb??'?'}</b> (montée) – <b>${r.moyenne_descente_lfbb??'?'}</b> (descente).`;
+  if(r.matchs_ignores)h+=` <span class="warn">${r.matchs_ignores} match(s) « non pris en compte » ignoré(s) (ils ne comptent pas comme des 0).</span>`;
+  if(r.complet===false)h+=` <span class="warn">Attention : seulement ${r.matchs_charges+(r.matchs_ignores||0)} match(s) lus sur ${r.nb_matchs}.</span>`;
+  h+=` <span class="note">Calcul : ${sec((performance.now()-tc)/1000)}</span>`;
+  $('pointsMsg').innerHTML=h;
+  renderPlayer();
+ }catch(e){const t=stop();if(myId===searchId)$('pointsMsg').innerHTML='<span class="err">'+esc(e.message)+'</span> <span class="chrono">⏱ '+sec(t)+'</span>';}
+ finally{if(myId===searchId){btn.disabled=false;btn.textContent=old;}}
+}
+function renderPlayer(){
+ if(!player){$('playerOut').innerHTML='';return;}
+ const cl=player.classements||{},st=player.statistiques||{};
+ let h=`<div class="pname">${esc(player.nom_complet)}</div><div class="pmeta">Affiliation ${esc(player.affiliation||'?')}${player.club?' · '+esc(player.club):''}</div><div class="tiles">`;
+ ['S','D','M'].forEach(k=>{
+  const c=cl[k],s=(st[k]||{}).carriere;
+  h+=`<div class="tile ${k===officialDisc?'sel':''}" data-d="${k}"><div class="l">${DISC[k]}</div>`+
+   (c?`<div class="r">${c.classement}</div><div class="p">Points : ${c.valeur==null?'—':fmt(c.valeur,0)}</div>`:`<div class="r">—</div><div class="p">Non classé</div>`)+
+   (s?`<div class="s">Carrière : ${s.victoires} V / ${s.defaites} D</div>`:'')+
+   (c?`<button class="mini" data-load="${k}">Charger ses points</button>`:'')+`</div>`;
+ });
+ h+='</div><div class="note">Cliquez sur une catégorie pour afficher sa position dans le tableau des paliers, ou sur « Charger ses points » pour remplir le calculateur avec ses matchs valides.</div>';
+ $('playerOut').innerHTML=h;
+ $('playerOut').querySelectorAll('.tile').forEach(t=>t.onclick=()=>{officialDisc=t.dataset.d;renderPlayer();renderPaliers(lastAvg);});
+ $('playerOut').querySelectorAll('button[data-load]').forEach(b=>b.onclick=e=>{e.stopPropagation();loadPoints(b.dataset.load,b);});
+}
+$('loadPlayer').onclick=loadPlayer;
+$('playerQ').onkeydown=e=>{if(e.key==='Enter')loadPlayer();};
+
+function renderPaliers(avg){
+ lastAvg=avg;
+ const reached=avg==null?null:rankFor(avg);
+ const off=player&&player.classements&&player.classements[officialDisc];
+ const offVal=off&&off.valeur!=null?off.valeur:null;
+ const offRank=offVal==null?null:rankFor(offVal);
+ let h='<table class="paliers"><thead><tr><th>Classement</th><th>Palier de montée</th></tr></thead><tbody>';
+ for(let r=1;r<=12;r++){
+  if(offRank===r)h+=`<tr class="marker2"><td colspan="2">● ${esc(player.prenom||'')} — ${DISC[officialDisc]} : ${fmt(offVal,0)} points (classement officiel ${off.classement})</td></tr>`;
+  if(reached===r)h+=`<tr class="marker"><td colspan="2">▶ Votre moyenne calculée : ${fmt(avg,3)}</td></tr>`;
+  h+=`<tr class="${reached===r?'reached':''}"><td>${r}</td><td>${PALIERS[r]??'—'}${reached===r?'  ← classement atteint':''}</td></tr>`;
+ }
+ h+='</tbody></table>';
+ if(avg!=null){
+  const r=reached;
+  h+=`<div class="note">Avec une moyenne de ${fmt(avg,3)}, le classement correspondant est <b>${r}</b>.`+(r>1?` Il manque ${fmt(PALIERS[r-1]-avg,3)} point(s) de moyenne pour atteindre le palier du classement ${r-1} (${PALIERS[r-1]}).`:' Vous avez atteint le palier le plus élevé.')+'</div>';
+ }
+ if(offVal!=null)h+='<div class="note">La ligne bleue place la valeur affichée sur le profil LFBB dans le tableau. Elle peut différer du classement officiel (règles de montée/descente).</div>';
+ $('paliers').innerHTML=h;
+}
+
+function parseField(t){
+ const parts=t.split(/[;,\n]+/).map(s=>s.trim()).filter(Boolean);
+ const out=[];let bad=0;
+ parts.forEach(s=>{const n=parseFloat(s.replace(/\s/g,'').replace(',','.'));if(isNaN(n)||n<0)bad++;else out.push(n);});
+ return{out,bad,extra:Math.max(0,out.length-20)};
+}
+function syncField(){$('field').value=pts.join('; ');}
+function moveWithBounce(ul,dragged,target,after){
+ const items=[...ul.children];
+ const first=new Map(items.map(el=>[el,el.getBoundingClientRect()]));
+ items.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+ ul.insertBefore(dragged,after?target.nextSibling:target);
+ [...ul.children].forEach((el,k)=>{const s=el.querySelector('.pos');if(s)s.textContent=k+1;});
+ lastMove=performance.now();
+ if(reduce)return;
+ items.forEach(el=>{
+  if(el===dragged)return;
+  const a=first.get(el),b=el.getBoundingClientRect();
+  const dx=a.left-b.left,dy=a.top-b.top;
+  if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+  el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}],{duration:480,easing:BOUNCE});
+ });
+}
+function layoutRect(el){return{left:el.offsetLeft,top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight};}
+function renderList(){
+ const ul=$('list');ul.innerHTML='';
+ pts.forEach((p,i)=>{
+  const li=document.createElement('li');li.draggable=true;li.dataset.i=i;li.title='Double-clic pour modifier';
+  li.innerHTML=`<span class="handle">⠿</span><span class="pos">${i+1}</span><input type="text" inputmode="decimal" value="${p}" readonly>`;
+  const inp=li.querySelector('input');
+  let cancelled=false;
+  const commit=()=>{
+   if(cancelled){renderList();return;}
+   const n=parseFloat(inp.value.replace(/\s/g,'').replace(',','.'));
+   if(!isNaN(n)&&n>=0)pts[i]=n;
+   popIndex=i;syncField();renderList();
+  };
+  li.ondblclick=()=>{
+   if(!inp.readOnly)return;
+   inp.readOnly=false;li.draggable=false;li.classList.add('editing');
+   inp.focus();inp.select();
+  };
+  inp.onblur=()=>{if(!inp.readOnly)commit();};
+  inp.onkeydown=e=>{
+   if(e.key==='Enter'){e.preventDefault();inp.blur();}
+   else if(e.key==='Escape'){cancelled=true;inp.blur();}
+  };
+  li.ondragstart=e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');setTimeout(()=>li.classList.add('dragging'),0);};
+  li.ondragend=()=>{
+   li.classList.remove('dragging');
+   const kids=[...ul.children];
+   popIndex=kids.indexOf(li);
+   pts=kids.map(x=>pts[+x.dataset.i]);
+   syncField();renderList();
+  };
+  li.ondragover=e=>{
+   e.preventDefault();
+   const d=ul.querySelector('.dragging');
+   if(!d||d===li)return;
+   if(performance.now()-lastMove<COOLDOWN)return;
+   const ur=ul.getBoundingClientRect();
+   const px=e.clientX-ur.left,py=e.clientY-ur.top;
+   const r=layoutRect(li);
+   if(py<r.top||py>r.top+r.height)return;
+   const kids=[...ul.children];
+   const after=kids.indexOf(d)<kids.indexOf(li);
+   const cx=r.left+r.width/2,margin=r.width*.12;
+   if(!(after?px>cx+margin:px<cx-margin))return;
+   moveWithBounce(ul,d,li,after);
+  };
+  ul.appendChild(li);
+ });
+ if(popIndex!=null&&!reduce){
+  const el=ul.children[popIndex];
+  if(el)el.animate([{transform:'scale(1)'},{transform:'scale(1.15)',offset:.3},{transform:'scale(.95)',offset:.55},{transform:'scale(1.04)',offset:.78},{transform:'scale(1)'}],{duration:560,easing:'ease-out'});
+ }
+ popIndex=null;
+}
+$('field').oninput=e=>{
+ const r=parseField(e.target.value);
+ pts=r.out.slice(0,20);
+ $('msg').textContent=(r.bad?`${r.bad} valeur(s) ignorée(s). `:'')+(r.extra?`Seuls les 20 premiers matchs sont conservés.`:'');
+ renderList();
+};
+$('clear').onclick=()=>{pts=[];$('field').value='';$('list').innerHTML='';$('out').innerHTML='';$('msg').textContent='';renderPaliers(null);};
+$('calc').onclick=calculate;
+
+function calculate(){
+ if(!pts.length){$('out').innerHTML='<div class="card">Entrez au moins un match.</div>';renderPaliers(null);return;}
+ const zeros=pts.filter(v=>v===0).length;
+ const wins=pts.filter(v=>v>0).sort((a,b)=>b-a);
+ const steps=[];
+ for(let k=wins.length;k>=0;k--){
+  const kept=wins.slice(0,k),n=k+zeros,total=kept.reduce((s,v)=>s+v,0),div=Math.max(n,7);
+  steps.push({kept,n,total,div,avg:total/div});
+ }
+ let best=0;steps.forEach((s,i)=>{if(s.avg>steps[best].avg)best=i;});
+ const B=steps[best];
+ let h=`<div class="card"><h2>Résultat</h2><div class="final">Moyenne : ${fmt(B.avg,3)}</div>
+ <div class="note">Obtenue à l’étape ${best+1} : ${B.kept.length} victoire(s) + ${zeros} défaite(s) = ${B.n} match(s), total ${fmt(B.total,0)} ÷ ${B.div}${B.n<7?' (moins de 7 matchs : division par 7)':''}.</div></div>`;
+ h+=`<div class="card"><h2>Tableau des étapes</h2><div class="scroll"><table><thead><tr><th>Rang</th>`;
+ steps.forEach((s,i)=>h+=`<th class="${i===best?'best':''}">Étape ${i+1}</th>`);h+='</tr></thead><tbody>';
+ for(let r=0;r<wins.length;r++){h+=`<tr><th>${r+1}</th>`;
+  steps.forEach(s=>{h+=r<s.kept.length?`<td>${fmt(wins[r],0)}</td>`:'<td></td>';});h+='</tr>';}
+ for(let z=0;z<zeros;z++)h+=`<tr><th>Défaite</th>`+steps.map(()=>'<td>0</td>').join('')+'</tr>';
+ h+=`<tr class="avg"><th>Total</th>`+steps.map(s=>`<td>${fmt(s.total,0)}</td>`).join('')+'</tr>';
+ h+=`<tr class="avg"><th>Diviseur</th>`+steps.map(s=>`<td>${s.div}</td>`).join('')+'</tr>';
+ h+=`<tr class="avg"><th>Moyenne</th>`+steps.map((s,i)=>`<td class="${i===best?'best':''}">${fmt(s.avg,3)}</td>`).join('')+'</tr>';
+ h+='</tbody></table></div></div><div class="card"><details class="toggle"><summary>Détail des étapes</summary><ul class="steps">';
+ steps.forEach((s,i)=>{
+  const rm=i===0?'Toutes les victoires sont conservées.':`On retire la plus petite victoire restante : ${fmt(steps[i-1].kept[steps[i-1].kept.length-1],0)}.`;
+  h+=`<li class="${i===best?'best':''}"><b>Étape ${i+1}</b> — ${rm}<br>${s.kept.length} victoire(s) + ${zeros} défaite(s) = ${s.n} match(s). Total : ${fmt(s.total,0)}. Diviseur : ${s.div}${s.n<7?' (minimum 7)':''}. Moyenne : ${fmt(s.total,0)} ÷ ${s.div} = <b>${fmt(s.avg,3)}</b>${i===best?' ✅ meilleure moyenne':''}</li>`;});
+ h+='</ul><div class="note">Les défaites valides (0) restent toujours comptées ; on retire une à une les victoires les plus faibles et on retient la meilleure moyenne. Diviseur minimum : 7.</div></details></div>';
+ $('out').innerHTML=h;
+ renderPaliers(B.avg);
+}
+renderPaliers(null);
+</script></body></html>

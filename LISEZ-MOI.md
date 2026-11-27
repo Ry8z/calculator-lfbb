@@ -1,0 +1,53 @@
+# Calculateur de moyenne LFBB
+
+Outil **gratuit et non officiel** pour calculer la moyenne de montée d'un joueur de badminton de la LFBB, simuler des résultats et se situer par rapport aux paliers de classement.
+
+## Utilisation (rien à installer)
+
+1. Téléchargez le fichier correspondant à votre ordinateur (`Calculateur-LFBB-windows-…zip`, `…-macos-…zip` ou `…-linux-…zip`).
+2. **Décompressez-le** (Windows : clic droit → « Extraire tout »).
+3. Ouvrez le dossier `Calculateur-LFBB` et **double-cliquez sur `Calculateur-LFBB`** (`Calculateur-LFBB.exe` sous Windows).
+4. La page s'ouvre dans votre navigateur. Laissez la fenêtre noire ouverte pendant l'utilisation ; fermez-la pour arrêter.
+
+**Premier lancement** : votre système peut afficher un avertissement car l'application n'est pas signée numériquement.
+- Windows : « Informations complémentaires » → « Exécuter quand même ».
+- macOS : clic droit sur `Calculateur-LFBB` → « Ouvrir » → « Ouvrir ». Si le système bloque encore l'application : Réglages Système → Confidentialité et sécurité → « Ouvrir quand même ».
+- Linux : si besoin, rendez le fichier exécutable (`chmod +x Calculateur-LFBB`).
+
+## Dans la page
+
+1. Collez le lien du profil du joueur (`https://lfbb.tournamentsoftware.com/player-profile/…`) ou son numéro d'affiliation, puis **Rechercher**. Le lien est plus fiable et plus rapide que le numéro.
+2. Cliquez sur **Charger ses points** sous la discipline voulue.
+3. Modifiez, réordonnez (glisser-déposer) ou ajoutez des valeurs pour simuler d'autres résultats, puis **Calculer**.
+4. Le panneau de droite situe la moyenne par rapport aux paliers de montée.
+
+Vous pouvez aussi saisir les points à la main, sans recherche.
+
+## Règles de calcul
+
+- Seuls les matchs **valides** comptent. Un match sans points ou marqué « Ce résultat n'est pas pris en compte » est ignoré (il n'est **pas** compté comme un 0).
+- Les défaites valides (0 point) sont toujours comptées ; on retire une à une les victoires les plus faibles et on garde la meilleure moyenne. Diviseur minimum : 7.
+- Les matchs affichés sont ceux que la LFBB liste dans l'onglet « Classement » du profil.
+
+Résultats **indicatifs** : seul le classement publié par la LFBB fait foi.
+
+## Données et confidentialité
+
+- Tout s'exécute sur votre ordinateur ; les pages ne sont lues que sur le site de la LFBB, quand vous lancez une recherche.
+- Un cache de 30 minutes est conservé dans le dossier `.calculateur-lfbb` de votre dossier personnel. Cochez « Données fraîches » pour forcer un rechargement.
+- Merci de ne pas utiliser l'outil pour des lectures massives. Les données des joueurs restent soumises aux règles de la LFBB et au RGPD : ne les republiez pas sans autorisation.
+
+## Problèmes fréquents
+
+| Problème | Solution |
+|---|---|
+| Rien ne s'ouvre | Ouvrez l'adresse affichée dans la fenêtre noire (en général http://127.0.0.1:5000). |
+| Résultat ancien ou étrange | Cochez « Données fraîches » et relancez la recherche. |
+| « Navigateur indisponible » | Installez Google Chrome ou Microsoft Edge puis relancez l'application. |
+| Le port 5000 est occupé | L'application utilise automatiquement le port suivant ; suivez l'adresse affichée. |
+
+L'outil est indépendant de la LFBB et de Tournament Software. Licence MIT (voir `LICENSE`).
+
+---
+
+*Pour les développeurs : voir `PUBLIER.md` (construction des applications) ; les scripts `LANCER_*` permettent de lancer le projet depuis les sources avec Python 3.9+.*

@@ -1,0 +1,7 @@
+.venv/
+.cache_lfbb/
+build/
+dist/
+__pycache__/
+*.spec
+debug_last_*.html
