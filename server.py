@@ -9,11 +9,13 @@ Variables d'environnement facultatives : PORT (5000 par défaut), LFBB_TTL (cach
 0 = pas de cache), LFBB_BASE (adresse du site LFBB), LFBB_DATA (dossier de données de l'application autonome).
 """
 import os, sys
+from pathlib import Path
 
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
-    # application autonome : le navigateur Chromium est embarqué dans l'application
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "0")
+    # application autonome : Chromium est soit dans le dossier « navigateur » (macOS), soit embarqué (Windows/Linux)
+    _externe = Path(sys.executable).resolve().parent / "navigateur"
+    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(_externe) if _externe.is_dir() else "0")
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(errors="replace")
@@ -23,7 +25,6 @@ for _s in (sys.stdout, sys.stderr):
 import json, queue, re, threading, time, webbrowser
 from concurrent.futures import Future
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 from bs4 import BeautifulSoup
