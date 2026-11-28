@@ -68,28 +68,31 @@ def accepter_cookies(page, marqueur, timeout_ok=6000, timeout_apres=15000):
 JS_PARALLEL = """
 async () => {
   const accs = [...document.querySelectorAll('div.accordion')];
-  const log = await Promise.all(accs.map(async (a, i) => {
-    if (a.querySelector('div.match')) return i + ': deja charge';
+  return await Promise.all(accs.map(async (a, i) => {
+    if (a.querySelector('div.match')) return {i, etat: 'charge', info: 'deja charge'};
     const form = a.querySelector('form[action*="RatingMatchList"]');
-    if (!form) return i + ': pas de formulaire';
+    if (!form) return {i, etat: 'vide', info: 'pas de formulaire'};
     try {
       const r = await fetch(form.getAttribute('action'), {credentials: 'include', headers: {'X-Requested-With': 'XMLHttpRequest'}});
       const t = await r.text();
-      if (r.ok && t.includes('match')) { form.outerHTML = t; return i + ': HTTP ' + r.status + ' ok'; }
-      return i + ': HTTP ' + r.status + ' (' + t.length + ' car.)';
-    } catch (e) { return i + ': erreur ' + e; }
+      if (!r.ok) return {i, etat: 'echec', info: 'HTTP ' + r.status};
+      form.outerHTML = t;
+      return {i, etat: t.includes('match') ? 'charge' : 'vide', info: 'HTTP ' + r.status + ' ' + t.length + ' car.'};
+    } catch (e) { return {i, etat: 'echec', info: 'erreur ' + e}; }
   }));
-  return log;
 }
 """
 
 
 def charger_matchs(page, verbose=False):
-    log = page.evaluate(JS_PARALLEL)
-    if verbose:
-        print("[rating]", " | ".join(log))
-    vides = page.evaluate("[...document.querySelectorAll('div.accordion')].map((a,i)=>a.querySelector('div.match')?-1:i).filter(i=>i>=0)")
-    for i in vides:
+    """Charge les matchs de chaque discipline. Une discipline sans match (réponse vide) est acceptée telle quelle ;
+    le clic de secours n'est tenté que si le chargement direct a échoué."""
+    res = page.evaluate(JS_PARALLEL)
+    print("[rating] " + " | ".join(f"{r['i']}: {r['etat']} ({r['info']})" for r in res), flush=True)
+    for r in res:
+        if r["etat"] != "echec":
+            continue
+        i = r["i"]
         try:
             btn = page.locator("div.accordion").nth(i).locator("button.btn--more-details")
             if btn.count() and btn.first.get_attribute("aria-expanded") != "true":

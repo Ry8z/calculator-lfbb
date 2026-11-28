@@ -133,6 +133,7 @@ footer.legal{font-size:11px;color:var(--muted);margin-top:4px}
 <div class="line"><input id="playerQ" placeholder="Lien du profil LFBB ou numéro d'affiliation (ex. 30094052)"><button id="loadPlayer">Rechercher</button></div>
 <div class="freshrow"><label class="fresh"><input type="checkbox" id="fresh"> Données fraîches (ignorer le cache)</label><button class="mini danger" id="clearCache">Vider le cache</button></div>
 <div id="playerMsg" class="note"></div>
+<div id="waitNote" class="note" hidden>ℹ️ Le temps de chargement peut varier selon la réponse du site de la LFBB, votre connexion internet, le nombre de matchs du joueur et la présence ou non des données en cache (la première recherche après le lancement de l’application est plus longue).</div>
 <div id="playerOut"></div>
 <div id="pointsMsg" class="note"></div>
 </div>
@@ -201,7 +202,7 @@ async function loadPlayer(){
  const myId=++searchId;
  resetResults();
  const btn=$('loadPlayer');btn.disabled=true;btn.textContent='Recherche…';
- const stop=chrono($('playerMsg'),'Lecture du profil LFBB…');
+ const stop=chrono($('playerMsg'),'Lecture du profil LFBB…');$('waitNote').hidden=false;
  try{
   const fresh=$('fresh').checked,gm=GUIDRE.exec(q);
   matchMsg='Chargement des matchs…';matchErr=false;renderMatches();
@@ -223,7 +224,7 @@ async function loadPlayer(){
   player=null;$('playerOut').innerHTML='';matchMsg='';matchErr=false;renderMatches();
   $('playerMsg').innerHTML='<span class="err">'+esc(e.message)+'</span> <span class="chrono">⏱ '+sec(t)+'</span>';
   renderPaliers(lastAvg);
- }finally{if(myId===searchId){btn.disabled=false;btn.textContent='Rechercher';}}
+ }finally{if(myId===searchId){btn.disabled=false;btn.textContent='Rechercher';$('waitNote').hidden=true;}}
 }
 async function loadMatches(myId){
  matchMsg='Chargement des matchs…';matchErr=false;renderMatches();
