@@ -31,6 +31,10 @@ Vous pouvez aussi saisir les points à la main, sans recherche.
 
 Résultats **indicatifs** : seul le classement publié par la LFBB fait foi.
 
+## Désinstallation
+
+Avant de supprimer ou de remplacer le dossier du calculateur (mise à jour), fermez le calculateur et son navigateur.
+
 ## Données et confidentialité
 
 - Tout s'exécute sur votre ordinateur ; les pages ne sont lues que sur le site de la LFBB, quand vous lancez une recherche.
