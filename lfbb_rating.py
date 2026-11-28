@@ -219,12 +219,15 @@ def parse_rating(html):
         tous = [x for x in (parse_match(m) for m in acc.select("div.match")) if x]
         valides = sorted((x for x in tous if x["valide"]), key=lambda x: (x["date"] or "", x["points"]), reverse=True)
         ignores = [x for x in tous if not x["valide"]]
+        tries = sorted(tous, key=lambda x: (x["date"] or "", x["valide"], x["points"] if x["valide"] else -1), reverse=True)
+        compacts = [{"date": x["date"], "points": x["points"], "valide": x["valide"], "competition": x["competition"],
+                     "tour": x["tour"], "resultat": x["resultat"]} for x in tries]
         pts = [x["points"] for x in valides][:20]
         out[key] = {"classement": int(classement) if classement is not None else None,
                     "nb_matchs": nb, "matchs_charges": len(valides), "matchs_ignores": len(ignores),
                     "moyenne_montee_lfbb": float(mm[0].replace(",", ".")) if mm else None,
                     "moyenne_descente_lfbb": float(mm[1].replace(",", ".")) if len(mm) > 1 else None,
-                    "points": pts, "matchs": valides[:20], "matchs_ignores_detail": ignores,
+                    "points": pts, "tous_matchs": compacts, "matchs": valides[:20], "matchs_ignores_detail": ignores,
                     "moyenne_montee_calculee": round(moyenne_montee(pts), 2) if pts else None,
                     "complet": (nb is None) or (len(valides) + len(ignores) >= nb)}
     return out

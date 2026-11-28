@@ -6,7 +6,8 @@ Lancez :  python server.py   (ou, dans l'application autonome, double-cliquez su
 La page s'ouvre automatiquement dans votre navigateur (désactivable : variable LFBB_NO_BROWSER=1).
 
 Variables d'environnement facultatives : PORT (5000 par défaut), LFBB_TTL (cache en secondes, 1800 par défaut,
-0 = pas de cache), LFBB_BASE (adresse du site LFBB), LFBB_DATA (dossier de données de l'application autonome).
+0 = pas de cache), LFBB_BASE (adresse du site LFBB), LFBB_DATA (dossier de données de l'application autonome),
+LFBB_NAV2=0 (n'utilise qu'un seul navigateur : moins de mémoire, profil et matchs chargés l'un après l'autre).
 """
 import os, sys
 from pathlib import Path
@@ -39,7 +40,7 @@ if FROZEN:
     CACHE_DIR = Path(os.environ.get("LFBB_DATA") or (Path.home() / ".calculateur-lfbb")) / "cache"
 else:
     CACHE_DIR = Path(__file__).resolve().parent / ".cache_lfbb"
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 TTL = int(os.environ.get("LFBB_TTL", "1800"))
 GUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 INFLIGHT, SEARCH_CACHE, MEM = {}, {}, {}
@@ -83,7 +84,7 @@ class Navigateur(threading.Thread):
         return fut
 
 
-NAV = None
+NAV = NAV2 = None
 
 
 def _file(kind, guid):
@@ -135,6 +136,18 @@ def cache_del(kind, guid):
         _file(kind, guid).unlink(missing_ok=True)
     except OSError:
         pass
+
+
+def vider_cache():
+    n = 0
+    MEM.clear()
+    SEARCH_CACHE.clear()
+    if CACHE_DIR.exists():
+        for f in CACHE_DIR.glob("*.json"):
+            f.unlink(missing_ok=True)
+            n += 1
+    log(f"[cache] vidé ({n} fichier(s))")
+    return n
 
 
 def tache_profil(guid):
@@ -213,7 +226,7 @@ def lancer_rating(guid):
     with LOCK:
         if guid in INFLIGHT:
             return INFLIGHT[guid], True
-        fut = NAV.submit(tache_rating(guid))
+        fut = (NAV2 or NAV).submit(tache_rating(guid))
         INFLIGHT[guid] = fut
         fut.add_done_callback(lambda _f: INFLIGHT.pop(guid, None))
         return fut, False
@@ -269,6 +282,8 @@ class Handler(BaseHTTPRequestHandler):
             if PAGE.exists():
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             return self._send(404, "Fichier HTML introuvable", "text/plain; charset=utf-8")
+        if u.path == "/api/clear":
+            return self._send(200, json.dumps({"vide": vider_cache()}))
         routes = {"/api/player": charger_joueur, "/api/rating": charger_rating}
         if u.path in routes:
             qs = parse_qs(u.query)
@@ -303,10 +318,12 @@ def creer_serveur():
 
 
 def main():
-    global NAV
+    global NAV, NAV2
     nettoyer_cache()
     httpd, port = creer_serveur()
     NAV = Navigateur()
+    if os.environ.get("LFBB_NAV2", "1") != "0":
+        NAV2 = Navigateur()
     url = f"http://{HOST}:{port}"
     print("=" * 60)
     print(" Calculateur de moyenne LFBB (outil non officiel)")

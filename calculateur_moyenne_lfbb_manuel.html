@@ -4,12 +4,12 @@
 <style>
 /* G = espace horizontal identique : marge gauche = écart contenu/panneau = marge droite */
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--txt:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--good:#34d399;--bad:#f87171;
- --side:clamp(340px,28vw,440px);--vw:100vw;--content-max:1100px;
- --G:max(24px,calc((var(--vw) - var(--content-max) - var(--side)) / 3))}
+ --side:clamp(300px,23vw,400px);--vw:100vw;--content-max:1100px;
+ --G:max(24px,calc((var(--vw) - var(--content-max) - 2 * var(--side)) / 4))}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
-header{padding:20px var(--G) 0 var(--G)}
-main{padding:20px calc(var(--side) + 2 * var(--G)) 20px var(--G)}
+header{grid-column:2;grid-row:1;padding:20px 0}
+main{grid-column:2;grid-row:2;padding:0 0 20px}
 h1{margin:0;font-size:26px}.sub{color:var(--muted);margin:6px 0 0}
 .card{background:var(--card);border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:16px;transition:border-color .2s,box-shadow .2s}
 .card:hover{border-color:#475f7d;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -57,12 +57,45 @@ td:hover{background:rgba(56,189,248,.25)!important}
 .steps li.best{border-color:var(--good);background:rgba(52,211,153,.12)}
 .err{color:var(--bad);font-size:12px;margin-top:6px}
 .ok{color:var(--good)}.warn{color:#fbbf24}
-#side{position:fixed;top:50%;right:var(--G);transform:translateY(-50%);width:var(--side);max-height:92vh;overflow:auto;margin:0;z-index:5}
-#side h2{margin-bottom:10px}
-@media (max-width:1200px){
+body{display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);column-gap:var(--G);padding:0 var(--G);align-items:start}
+#side,#left{position:sticky;top:20px;align-self:start;width:auto;margin:0;z-index:5;max-height:calc(100vh - var(--ptop,20px) - 20px)}
+#left{grid-column:1;grid-row:2;display:flex;flex-direction:column;overflow:hidden}
+#side{grid-column:3;grid-row:2;overflow:auto}
+#side h2,#left h2{margin-bottom:10px;flex:none}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex:none}
+.tabs button{flex:1;background:var(--card2);color:var(--txt);border:1px solid #475569;padding:6px 8px;font-size:13px}
+.tabs button.on{background:var(--accent);color:#04202e;border-color:var(--accent)}
+.seg{display:flex;flex:none;border:2px solid var(--good);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;background:transparent;color:var(--good);border-radius:0;padding:7px 6px;font-size:13px;box-shadow:none;transform:none;filter:none}
+.seg button+button{border-left:2px solid var(--good)}
+.seg button.on{background:var(--good);color:#06281c}
+.seg button:hover{background:rgba(52,211,153,.2);transform:none;box-shadow:none;filter:none}
+.seg button.on:hover{background:var(--good)}
+#mtable{flex:1 1 auto;min-height:0;overflow:auto}
+table.matchs{min-width:0;width:100%;font-size:13px}
+table.matchs th{position:sticky;top:0;z-index:1;background:#0e4a6b;text-align:left}
+table.matchs td{text-align:left}
+table.matchs td:nth-child(3){font-weight:700}
+table.matchs tr.nv td{color:var(--muted);opacity:.75}
+table.matchs tr.cut td{border-bottom:3px solid var(--accent)}
+button.del{background:transparent;color:var(--bad);border:0;padding:0 4px;font-size:15px;line-height:1;width:auto;flex:none;box-shadow:none}
+button.del:hover{transform:scale(1.25);box-shadow:none;filter:none;background:transparent}
+li.add{justify-content:center;gap:6px;min-height:57px;background:transparent;border:2px dashed #475569;color:var(--muted);font-weight:700;cursor:pointer}
+li.add .plus{font-size:18px;line-height:1}
+li.add:hover{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,.08);box-shadow:none}
+li.add:active{cursor:pointer}
+li.add.editing{border-style:solid;border-color:var(--accent);color:var(--txt);cursor:text;background:var(--card2)}
+.note.info{border-left:3px solid #fbbf24;background:rgba(251,191,36,.08);border-radius:6px;padding:8px 10px;margin-top:10px;color:var(--txt);font-size:13px}
+.freshrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.freshrow label.fresh{margin-top:0}
+.freshrow button.mini{width:auto;margin-top:0;white-space:nowrap}
+@media (max-width:1500px){
+ body{display:block;padding:0}
  header{padding:20px 20px 0}
  main{padding:20px}
- #side{position:static;transform:none;width:auto;max-height:none;margin:0 20px 20px}
+ #side,#left{position:static;width:auto;max-height:none;margin:0 20px 20px}
+ #left{overflow:visible}
+ #mtable{max-height:60vh}
 }
 table.paliers{min-width:0;width:100%;font-size:14px}
 table.paliers th,table.paliers td{white-space:normal;padding:7px 10px}
@@ -98,7 +131,7 @@ footer.legal{font-size:11px;color:var(--muted);margin-top:4px}
 <main>
 <div class="card"><h2>Joueur LFBB</h2>
 <div class="line"><input id="playerQ" placeholder="Lien du profil LFBB ou numéro d'affiliation (ex. 30094052)"><button id="loadPlayer">Rechercher</button></div>
-<label class="fresh"><input type="checkbox" id="fresh"> Données fraîches (ignorer le cache)</label>
+<div class="freshrow"><label class="fresh"><input type="checkbox" id="fresh"> Données fraîches (ignorer le cache)</label><button class="mini danger" id="clearCache">Vider le cache</button></div>
 <div id="playerMsg" class="note"></div>
 <div id="playerOut"></div>
 <div id="pointsMsg" class="note"></div>
@@ -114,6 +147,8 @@ footer.legal{font-size:11px;color:var(--muted);margin-top:4px}
 <div id="out"></div>
 <footer class="legal">Outil non officiel, indépendant de la LFBB. Les résultats sont donnés à titre indicatif : seul le classement publié par la LFBB fait foi.</footer>
 </main>
+<aside class="card" id="left"><h2>Matchs (52 dernières semaines)</h2><div id="mtabs" class="tabs"></div>
+<div id="mfilter" class="seg" style="display:none"></div><div id="mtable"></div></aside>
 <aside class="card" id="side"><h2>Valeurs des paliers</h2><div id="paliers"></div></aside>
 <script>
 const PALIERS={1:1373,2:951,3:659,4:457,5:316,6:219,7:152,8:105,9:73,10:51,11:35,12:null};
@@ -121,15 +156,18 @@ const BOUNCE='cubic-bezier(.34,1.56,.64,1)',COOLDOWN=180;
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DISC={S:'Simple',D:'Double',M:'Mixte'};
 const ORIGINE={cache:'cache',direct:'chargement direct',prechargement:'préchargé'};
-let pts=[],popIndex=null,lastMove=0,lastAvg=null,player=null,officialDisc='S',query='',searchId=0;
+let pts=[],popIndex=null,lastMove=0,lastAvg=null,player=null,officialDisc=null,query='',searchId=0,ratingAll=null,matchView='S',onlyValid=false,matchMsg='',matchErr=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(x,d=2)=>x.toLocaleString('fr-BE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sec=x=>fmt(x,1)+' s';
+const GUIDRE=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 function rankFor(avg){for(let r=1;r<=11;r++)if(avg>=PALIERS[r])return r;return 12;}
 
 function syncVw(){document.documentElement.style.setProperty('--vw',document.documentElement.clientWidth+'px');}
-syncVw();window.addEventListener('resize',syncVw);new ResizeObserver(syncVw).observe(document.body);
+function fitPanels(){const m=document.querySelector('main');document.documentElement.style.setProperty('--ptop',Math.max(20,m.getBoundingClientRect().top)+'px');}
+function syncAll(){syncVw();fitPanels();}
+syncAll();window.addEventListener('resize',syncAll);window.addEventListener('scroll',fitPanels,{passive:true});new ResizeObserver(syncAll).observe(document.body);
 
 function chrono(el,label){
  const t0=performance.now();
@@ -152,10 +190,10 @@ async function api(path,q,refresh=false){
 }
 
 function resetResults(){
- pts=[];popIndex=null;player=null;query='';officialDisc='S';lastAvg=null;
- $('field').value='';$('list').innerHTML='';$('out').innerHTML='';$('msg').textContent='';
+ pts=[];popIndex=null;player=null;query='';officialDisc=null;lastAvg=null;
+ $('field').value='';renderList();$('out').innerHTML='';$('msg').textContent='';
  $('playerOut').innerHTML='';$('playerMsg').innerHTML='';$('pointsMsg').innerHTML='';
- renderPaliers(null);
+ ratingAll=null;onlyValid=false;matchMsg='';matchErr=false;renderMatches();renderPaliers(null);
 }
 async function loadPlayer(){
  const q=$('playerQ').value.trim();
@@ -165,19 +203,38 @@ async function loadPlayer(){
  const btn=$('loadPlayer');btn.disabled=true;btn.textContent='Recherche…';
  const stop=chrono($('playerMsg'),'Lecture du profil LFBB…');
  try{
-  const d=await api('/api/player',q,$('fresh').checked);
+  const fresh=$('fresh').checked,gm=GUIDRE.exec(q);
+  matchMsg='Chargement des matchs…';matchErr=false;renderMatches();
+  const pr=gm?api('/api/rating',gm[0].toLowerCase(),fresh):null;
+  if(pr)pr.catch(()=>{});
+  const d=await api('/api/player',q,fresh);
+  const gid=d.guid||q;
+  let rd=null,rerr=null;
+  try{rd=await(pr||api('/api/rating',gid));}catch(e){rerr=e;}
   const t=stop();
   if(myId!==searchId)return;
-  player=d;query=d.guid||q;officialDisc=['S','D','M'].find(k=>d.classements&&d.classements[k])||'S';
+  player=d;query=gid;officialDisc=null;
   $('playerMsg').innerHTML='<span class="ok">Profil chargé</span> '+detailTemps(t,d);
-  renderPlayer();renderPaliers(lastAvg);
+  if(rd){ratingAll=rd.rating;matchView='S';matchMsg='';matchErr=false;}else{matchMsg=rerr.message;matchErr=true;}
+  renderPlayer();renderMatches();renderPaliers(lastAvg);
  }catch(e){
   const t=stop();
   if(myId!==searchId)return;
-  player=null;$('playerOut').innerHTML='';
+  player=null;$('playerOut').innerHTML='';matchMsg='';matchErr=false;renderMatches();
   $('playerMsg').innerHTML='<span class="err">'+esc(e.message)+'</span> <span class="chrono">⏱ '+sec(t)+'</span>';
   renderPaliers(lastAvg);
  }finally{if(myId===searchId){btn.disabled=false;btn.textContent='Rechercher';}}
+}
+async function loadMatches(myId){
+ matchMsg='Chargement des matchs…';matchErr=false;renderMatches();
+ try{
+  const d=await api('/api/rating',query);
+  if(myId!==searchId)return;
+  ratingAll=d.rating;matchView='S';matchMsg='';renderMatches();
+ }catch(e){
+  if(myId!==searchId)return;
+  matchMsg=e.message;matchErr=true;renderMatches();
+ }
 }
 async function loadPoints(k,btn){
  const myId=searchId;
@@ -215,7 +272,7 @@ function renderPlayer(){
  });
  h+='</div><div class="note">Cliquez sur une catégorie pour afficher sa position dans le tableau des paliers, ou sur « Charger ses points » pour remplir le calculateur avec ses matchs valides.</div>';
  $('playerOut').innerHTML=h;
- $('playerOut').querySelectorAll('.tile').forEach(t=>t.onclick=()=>{officialDisc=t.dataset.d;renderPlayer();renderPaliers(lastAvg);});
+ $('playerOut').querySelectorAll('.tile').forEach(t=>t.onclick=()=>{officialDisc=officialDisc===t.dataset.d?null:t.dataset.d;renderPlayer();renderPaliers(lastAvg);});
  $('playerOut').querySelectorAll('button[data-load]').forEach(b=>b.onclick=e=>{e.stopPropagation();loadPoints(b.dataset.load,b);});
 }
 $('loadPlayer').onclick=loadPlayer;
@@ -229,7 +286,7 @@ function renderPaliers(avg){
  const offRank=offVal==null?null:rankFor(offVal);
  let h='<table class="paliers"><thead><tr><th>Classement</th><th>Palier de montée</th></tr></thead><tbody>';
  for(let r=1;r<=12;r++){
-  if(offRank===r)h+=`<tr class="marker2"><td colspan="2">● ${esc(player.prenom||'')} — ${DISC[officialDisc]} : ${fmt(offVal,0)} points (classement officiel ${off.classement})</td></tr>`;
+  if(offRank===r)h+=`<tr class="marker2"><td colspan="2">● ${esc(player.prenom||'')} — ${DISC[officialDisc]} : ${fmt(offVal,0)} points<br>(classement officiel ${off.classement})</td></tr>`;
   if(reached===r)h+=`<tr class="marker"><td colspan="2">▶ Votre moyenne calculée : ${fmt(avg,3)}</td></tr>`;
   h+=`<tr class="${reached===r?'reached':''}"><td>${r}</td><td>${PALIERS[r]??'—'}${reached===r?'  ← classement atteint':''}</td></tr>`;
  }
@@ -270,8 +327,9 @@ function renderList(){
  const ul=$('list');ul.innerHTML='';
  pts.forEach((p,i)=>{
   const li=document.createElement('li');li.draggable=true;li.dataset.i=i;li.title='Double-clic pour modifier';
-  li.innerHTML=`<span class="handle">⠿</span><span class="pos">${i+1}</span><input type="text" inputmode="decimal" value="${p}" readonly>`;
+  li.innerHTML=`<span class="handle">⠿</span><span class="pos">${i+1}</span><input type="text" inputmode="decimal" value="${p}" readonly><button class="del" title="Supprimer ce match" aria-label="Supprimer ce match">✕</button>`;
   const inp=li.querySelector('input');
+  li.querySelector('.del').onclick=e=>{e.stopPropagation();pts.splice(i,1);syncField();renderList();};
   let cancelled=false;
   const commit=()=>{
    if(cancelled){renderList();return;}
@@ -292,7 +350,7 @@ function renderList(){
   li.ondragstart=e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');setTimeout(()=>li.classList.add('dragging'),0);};
   li.ondragend=()=>{
    li.classList.remove('dragging');
-   const kids=[...ul.children];
+   const kids=[...ul.children].filter(x=>!x.classList.contains('add'));
    popIndex=kids.indexOf(li);
    pts=kids.map(x=>pts[+x.dataset.i]);
    syncField();renderList();
@@ -314,6 +372,27 @@ function renderList(){
   };
   ul.appendChild(li);
  });
+ if(pts.length<20){
+  const a=document.createElement('li');a.className='add';a.innerHTML='<span class="plus">+</span> Ajouter';
+  a.onclick=()=>{
+   if(a.classList.contains('editing'))return;
+   a.classList.add('editing');a.innerHTML='<span class="plus">+</span><input type="text" inputmode="decimal" placeholder="Points">';
+   const inp=a.querySelector('input');inp.focus();
+   let done=false;
+   const finish=keep=>{
+    if(done)return false;done=true;
+    const n=parseFloat(inp.value.replace(/\s/g,'').replace(',','.'));
+    if(keep&&inp.value.trim()!==''&&!isNaN(n)&&n>=0){pts.push(n);syncField();popIndex=pts.length-1;renderList();return true;}
+    renderList();return false;
+   };
+   inp.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();if(finish(true)){const nx=$('list').querySelector('li.add');if(nx)nx.click();}}
+    else if(e.key==='Escape')finish(false);
+   };
+   inp.onblur=()=>finish(true);
+  };
+  ul.appendChild(a);
+ }
  if(popIndex!=null&&!reduce){
   const el=ul.children[popIndex];
   if(el)el.animate([{transform:'scale(1)'},{transform:'scale(1.15)',offset:.3},{transform:'scale(.95)',offset:.55},{transform:'scale(1.04)',offset:.78},{transform:'scale(1)'}],{duration:560,easing:'ease-out'});
@@ -326,7 +405,7 @@ $('field').oninput=e=>{
  $('msg').textContent=(r.bad?`${r.bad} valeur(s) ignorée(s). `:'')+(r.extra?`Seuls les 20 premiers matchs sont conservés.`:'');
  renderList();
 };
-$('clear').onclick=()=>{pts=[];$('field').value='';$('list').innerHTML='';$('out').innerHTML='';$('msg').textContent='';renderPaliers(null);};
+$('clear').onclick=()=>{pts=[];$('field').value='';renderList();$('out').innerHTML='';$('msg').textContent='';renderPaliers(null);};
 $('calc').onclick=calculate;
 
 function calculate(){
@@ -341,7 +420,7 @@ function calculate(){
  let best=0;steps.forEach((s,i)=>{if(s.avg>steps[best].avg)best=i;});
  const B=steps[best];
  let h=`<div class="card"><h2>Résultat</h2><div class="final">Moyenne : ${fmt(B.avg,3)}</div>
- <div class="note">Obtenue à l’étape ${best+1} : ${B.kept.length} victoire(s) + ${zeros} défaite(s) = ${B.n} match(s), total ${fmt(B.total,0)} ÷ ${B.div}${B.n<7?' (moins de 7 matchs : division par 7)':''}.</div></div>`;
+ <div class="note">Obtenue à l’étape ${best+1} : ${B.kept.length} victoire(s) + ${zeros} défaite(s) = ${B.n} match(s), total ${fmt(B.total,0)} ÷ ${B.div}${B.n<7?' (moins de 7 matchs : division par 7)':''}.</div>${player?'<div class="note info">ℹ️ Cette moyenne peut différer de la moyenne actuelle affichée par la LFBB : celle-ci n’est probablement pas à jour et ne tient pas compte des matchs joués depuis sa dernière mise à jour.</div>':''}</div>`;
  h+=`<div class="card"><h2>Tableau des étapes</h2><div class="scroll"><table><thead><tr><th>Rang</th>`;
  steps.forEach((s,i)=>h+=`<th class="${i===best?'best':''}">Étape ${i+1}</th>`);h+='</tr></thead><tbody>';
  for(let r=0;r<wins.length;r++){h+=`<tr><th>${r+1}</th>`;
@@ -358,5 +437,48 @@ function calculate(){
  $('out').innerHTML=h;
  renderPaliers(B.avg);
 }
-renderPaliers(null);
+function renderMatches(){
+ const tabs=$('mtabs'),box=$('mtable'),flt=$('mfilter');
+ const ks=ratingAll?['S','D','M'].filter(k=>ratingAll[k]):[];
+ if(!ks.length){
+  tabs.innerHTML='';flt.style.display='none';
+  box.innerHTML=matchErr?`<div class="err">${esc(matchMsg)}</div><button class="mini" id="retryM">Réessayer</button>`:`<div class="note">${esc(matchMsg||'Recherchez un joueur pour afficher ses matchs.')}</div>`;
+  const rb=$('retryM');if(rb)rb.onclick=()=>loadMatches(searchId);
+  return;
+ }
+ if(!ks.includes(matchView))matchView=ks[0];
+ tabs.innerHTML=ks.map(k=>`<button data-k="${k}" class="${k===matchView?'on':''}">${DISC[k]}</button>`).join('');
+ tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{matchView=b.dataset.k;renderMatches();});
+ const all=ratingAll[matchView].tous_matchs;
+ if(!all){flt.style.display='none';box.innerHTML='<div class="err">Liste des matchs absente : mettez à jour lfbb_rating.py.</div>';return;}
+ const nbV=all.filter(m=>m.valide).length;
+ flt.style.display='';
+ flt.innerHTML=`<button data-v="0" class="${onlyValid?'':'on'}">Tous (${all.length})</button><button data-v="1" class="${onlyValid?'on':''}">Valides (${nbV})</button>`;
+ flt.querySelectorAll('button').forEach(b=>b.onclick=()=>{onlyValid=b.dataset.v==='1';renderMatches();});
+ const list=onlyValid?all.filter(m=>m.valide):all;
+ if(!list.length){box.innerHTML='<div class="note">Aucun match.</div>';return;}
+ let vr=0,h='<table class="matchs"><thead><tr><th>N°</th><th>Date</th><th>Points</th><th>Statut</th></tr></thead><tbody>';
+ list.forEach((m,i)=>{
+  if(m.valide)vr++;
+  const cut=m.valide&&vr===20;
+  const d=m.date?m.date.split('-').reverse().join('/'):'?';
+  const p=m.valide?fmt(m.points,Number.isInteger(m.points)?0:2):'—';
+  const tip=(m.competition||'')+' '+(m.tour||'')+(cut?' — 20ᵉ match valide : limite des matchs retenus':'');
+  h+=`<tr class="${m.valide?'':'nv'} ${cut?'cut':''}" title="${esc(tip)}"><td>${i+1}</td><td>${d}</td><td>${p}</td><td>${m.valide?'<span class="ok">✔ Valide</span>':'<span class="warn">✖ Non valide</span>'}</td></tr>`;
+ });
+ box.innerHTML=h+'</tbody></table>';
+}
+$('clearCache').onclick=async()=>{
+ const b=$('clearCache'),old='Vider le cache';
+ const flash=t=>{b.textContent=t;setTimeout(()=>{b.textContent=old;b.disabled=false;},2200);};
+ b.disabled=true;
+ try{
+  if(location.protocol==='file:')throw new Error('local');
+  const r=await fetch('/api/clear');
+  if(!r.ok)throw new Error('http');
+  const d=await r.json();
+  flash('Cache vidé ✓'+(d.vide?' ('+d.vide+')':''));
+ }catch(e){flash('Échec : serveur à mettre à jour ?');}
+};
+renderMatches();renderList();renderPaliers(null);
 </script></body></html>
