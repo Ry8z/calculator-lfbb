@@ -217,7 +217,7 @@ def parse_rating(html):
         moy = next((v for k, v in stats.items() if k.startswith("moyenne")), "")
         mm = re.findall(r"\d+(?:[.,]\d+)?", moy)
         tous = [x for x in (parse_match(m) for m in acc.select("div.match")) if x]
-        valides = sorted((x for x in tous if x["valide"]), key=lambda x: x["date"] or "", reverse=True)
+        valides = sorted((x for x in tous if x["valide"]), key=lambda x: (x["date"] or "", x["points"]), reverse=True)
         ignores = [x for x in tous if not x["valide"]]
         pts = [x["points"] for x in valides][:20]
         out[key] = {"classement": int(classement) if classement is not None else None,
