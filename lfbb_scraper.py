@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
 """
-lfbb_scraper.py - Extraction d'un profil joueur LFBB (Tournament Software).
+lfbb_scraper.py - Extraction d'un profil joueur LFBB (Tournament Software). Version rapide.
+
+    pip install requests beautifulsoup4 playwright   (+ playwright install chromium)   [lxml facultatif, accélère l'analyse]
 
     python lfbb_scraper.py --browser --url "https://lfbb.tournamentsoftware.com/player-profile/<GUID>" --out player.json
     python lfbb_scraper.py --browser --url "<...>" --tabs tournaments,leagues --rating --out player.json
     python lfbb_scraper.py --html profil.html --out player.json          (page enregistrée depuis le navigateur)
+
+Accélérations :
+  - un seul navigateur pour toute la commande (profil + onglets + classement), cookies acceptés une fois ;
+  - images, polices, publicités et statistiques bloquées ; attentes sur les éléments (pas de pauses fixes) ;
+  - onglets supplémentaires lus par requête HTTP directe (sans affichage) avec les cookies du navigateur ;
+  - analyse HTML avec lxml si disponible ; cache disque 6 h (.cache_lfbb/).
+Option --rating : ajoute le contenu de l'onglet Classement (matchs pris en compte + points) via lfbb_rating.py.
+Si la page n'est pas un vrai profil, aucun JSON n'est créé et la page reçue est enregistrée dans debug_last_page.html.
 """
 import argparse, hashlib, json, re, time
 from datetime import datetime
@@ -13,9 +23,9 @@ import requests
 from bs4 import BeautifulSoup
 
 try:
-    from lxml import etree  # noqa: F401
+    import lxml  # noqa: F401
     PARSER = "lxml"
-except Exception:
+except ImportError:
     PARSER = "html.parser"
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
@@ -32,6 +42,7 @@ def est_valide(html):
     return bool(html) and "media__title--large" in html
 
 
+# ------------------------------------------------------------------ récupération
 def _cache_file(url):
     CACHE.mkdir(exist_ok=True)
     return CACHE / ("page_" + hashlib.sha1(url.encode()).hexdigest() + ".html")
@@ -68,16 +79,17 @@ def fetch(url, use_cache=True, cookie=None):
 
 
 class Session:
-    """Un navigateur Chromium réutilisé pour toute la commande."""
+    """Un navigateur Chromium réutilisé pour toute la commande (ou le serveur)."""
     def __init__(self, headless=True):
         from playwright.sync_api import sync_playwright
         import lfbb_rating as R
         self.R = R
         self._pw = sync_playwright().start()
-        self.browser = R.lancer_navigateur(self._pw, headless)
+        self.browser = self._pw.chromium.launch(headless=headless)
         self.ctx = R.nouveau_contexte(self.browser)
 
     def page_profil(self, url, marqueur="h2.media__title--large"):
+        """Affiche la page dans le navigateur (gère le cookiewall)."""
         page = self.ctx.new_page()
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=45000)
@@ -89,6 +101,7 @@ class Session:
         return html
 
     def requete(self, url):
+        """Lecture HTTP directe avec les cookies du navigateur (bien plus rapide qu'un affichage)."""
         r = self.ctx.request.get(url, headers={"Accept-Language": "fr-BE,fr;q=0.9"}, timeout=30000)
         return r.text() if r.ok else ""
 
@@ -96,7 +109,7 @@ class Session:
         if h := cache_lire(url):
             return h
         html = self.requete(url)
-        if not est_valide(html):
+        if not est_valide(html):                      # repli : affichage complet
             html = self.page_profil(url)
         cache_ecrire(url, html)
         return html
@@ -113,6 +126,7 @@ class Session:
         self._pw.stop()
 
 
+# ------------------------------------------------------------------ analyse
 def soupe(html):
     return BeautifulSoup(html, PARSER)
 
@@ -270,6 +284,7 @@ def merge(a, b):
     return a
 
 
+# ------------------------------------------------------------------ programme
 def main():
     ap = argparse.ArgumentParser(description="Extraction d'un profil joueur LFBB")
     ap.add_argument("--url"); ap.add_argument("--html"); ap.add_argument("--out", default="player.json")

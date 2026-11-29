@@ -136,6 +136,7 @@ def parse_date(s):
     return f"20{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else None
 
 
+INTERCLUB = re.compile(r"interclub", re.I)
 NON_COMPTE = re.compile(r"pas pris en compte|not (?:be )?(?:counted|taken into account)|niet meegeteld", re.I)
 DUREE = re.compile(r"\d+\s*h\s*\d{0,2}\s*(?:min|mn|m)?(?![a-z])|\d+\s*(?:min|mn|m|')(?![a-z])|\d+:\d{2}", re.I)
 
@@ -180,18 +181,48 @@ def parse_match(m):
         return {"equipe": txt(r.select_one(".match__row-title-header")) or None, "joueurs": players}
 
     mine, opp = side(rows[mine_i]), side(rows[1 - mine_i])
+
+    def total(s):
+        c = [j["classement"] for j in s["joueurs"]]
+        return sum(c) if c and None not in c else None
+
+    cl_j, cl_a = total(mine), total(opp)
+    # moyenne de descente : une défaite (0 point) contre un adversaire de classement supérieur est exclue
+    # (simple : adversaire mieux classé ; double : total des classements de la paire adverse inférieur au nôtre)
+    exclu = bool(valide and points == 0 and cl_j is not None and cl_a is not None and cl_a < cl_j)
     sets = []
     for ul in m.select("ul.points"):
         c = [num(txt(x)) for x in ul.select("li.points__cell")]
         if len(c) == 2 and None not in c:
             sets.append([int(c[1]), int(c[0])] if flip else [int(c[0]), int(c[1])])
     foot = [txt(x) for x in m.select(".match__footer-list-item")]
+    competition = head[0] if len(head) > 0 else ""
+    evenement = head[1] if len(head) > 1 else ""
     return {"date": parse_date(foot[0]) if foot else None,
-            "competition": head[0] if len(head) > 0 else "", "evenement": head[1] if len(head) > 1 else "",
+            "competition": competition, "evenement": evenement,
+            "interclub": bool(INTERCLUB.search(competition + " " + evenement)),
             "tour": head[2] if len(head) > 2 else "", "code": head[3] if len(head) > 3 else "",
             "valide": valide, "points": points if valide else None,
+            "cl_joueur": cl_j, "cl_adversaire": cl_a, "exclu_descente": exclu,
             "resultat": {"V": "W", "D": "L"}.get(status.upper()),
             "joueur": mine, "adversaire": opp, "sets": sets}
+
+
+def ordre_lfbb(matchs):
+    """Date décroissante. Un même jour : les matchs d'interclubs sont classés par points décroissants (ils gardent
+    les places qu'ils occupent), les matchs de tournoi restent dans l'ordre affiché par la LFBB."""
+    par_date = {}
+    for x in matchs:
+        par_date.setdefault(x["date"] or "", []).append(x)
+    out = []
+    for d in sorted(par_date, reverse=True):
+        g = list(par_date[d])
+        pos = [i for i, x in enumerate(g) if x.get("interclub")]
+        ic = sorted((g[i] for i in pos), key=lambda x: x["points"] if x["points"] is not None else -1, reverse=True)
+        for p, x in zip(pos, ic):
+            g[p] = x
+        out += g
+    return out
 
 
 def moyenne_montee(points):
@@ -200,6 +231,18 @@ def moyenne_montee(points):
     best = 0.0
     for k in range(len(wins), -1, -1):
         best = max(best, sum(wins[:k]) / max(k + zeros, 7))
+    return best
+
+
+def moyenne_descente(points):
+    """Même principe que la montée, sans diviseur minimum."""
+    zeros = sum(1 for p in points if p == 0)
+    wins = sorted((p for p in points if p > 0), reverse=True)
+    best = 0.0
+    for k in range(len(wins), -1, -1):
+        n = k + zeros
+        if n:
+            best = max(best, sum(wins[:k]) / n)
     return best
 
 
@@ -220,11 +263,13 @@ def parse_rating(html):
         moy = next((v for k, v in stats.items() if k.startswith("moyenne")), "")
         mm = re.findall(r"\d+(?:[.,]\d+)?", moy)
         tous = [x for x in (parse_match(m) for m in acc.select("div.match")) if x]
-        valides = sorted((x for x in tous if x["valide"]), key=lambda x: (x["date"] or "", x["points"]), reverse=True)
+        tries = sorted(ordre_lfbb(tous), key=lambda x: (x["date"] or "", x["valide"]), reverse=True)
+        valides = [x for x in tries if x["valide"]]
         ignores = [x for x in tous if not x["valide"]]
-        tries = sorted(tous, key=lambda x: (x["date"] or "", x["valide"], x["points"] if x["valide"] else -1), reverse=True)
-        compacts = [{"date": x["date"], "points": x["points"], "valide": x["valide"], "competition": x["competition"],
-                     "tour": x["tour"], "resultat": x["resultat"]} for x in tries]
+        compacts = [{"date": x["date"], "points": x["points"], "valide": x["valide"], "exd": x["exclu_descente"],
+                     "interclub": x["interclub"], "competition": x["competition"], "tour": x["tour"],
+                     "resultat": x["resultat"]} for x in tries]
+        pts_d = [x["points"] for x in valides if not x["exclu_descente"]][:20]
         pts = [x["points"] for x in valides][:20]
         out[key] = {"classement": int(classement) if classement is not None else None,
                     "nb_matchs": nb, "matchs_charges": len(valides), "matchs_ignores": len(ignores),
@@ -232,6 +277,8 @@ def parse_rating(html):
                     "moyenne_descente_lfbb": float(mm[1].replace(",", ".")) if len(mm) > 1 else None,
                     "points": pts, "tous_matchs": compacts, "matchs": valides[:20], "matchs_ignores_detail": ignores,
                     "moyenne_montee_calculee": round(moyenne_montee(pts), 2) if pts else None,
+                    "points_descente": pts_d,
+                    "moyenne_descente_calculee": round(moyenne_descente(pts_d), 2) if pts_d else None,
                     "complet": (nb is None) or (len(valides) + len(ignores) >= nb)}
     return out
 
@@ -252,7 +299,7 @@ def main():
     Path(a.out).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     for k, v in data.items():
         print(k, "classement", v["classement"], "| LFBB", v["moyenne_montee_lfbb"], "-", v["moyenne_descente_lfbb"],
-              "| calculé", v["moyenne_montee_calculee"], "| matchs", v["matchs_charges"], "/", v["nb_matchs"],
+              "| calculé", v["moyenne_montee_calculee"], "(descente", v["moyenne_descente_calculee"], ")", "| matchs", v["matchs_charges"], "/", v["nb_matchs"],
               "| ignorés", v["matchs_ignores"])
     print(f"Temps : chargement {t1 - t0:.1f}s, analyse {time.time() - t1:.2f}s")
 
