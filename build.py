@@ -48,10 +48,19 @@ print("1/3 Installation de Chromium…")
 shutil.rmtree(navigateurs, ignore_errors=True)
 subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True, env=env)
 
+# Icône de l'application (facultative) : icon.ico sous Windows, icon.icns sous macOS.
+icone = None
+if sys.platform == "win32" and (ROOT / "icon.ico").exists():
+    icone = ROOT / "icon.ico"
+elif sys.platform == "darwin" and (ROOT / "icon.icns").exists():
+    icone = ROOT / "icon.icns"
+option_icone = ["--icon", str(icone)] if icone else []
+
 print("2/3 Construction de l'application (PyInstaller)…")
 sep = os.pathsep
 subprocess.run([
     sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", NAME,
+    *option_icone,
     "--add-data", f"calculateur_moyenne_lfbb_manuel.html{sep}.",
     "--collect-all", "playwright",
     "--exclude-module", "lxml", "--exclude-module", "tkinter",
