@@ -1,6 +1,6 @@
 # Calculateur de moyenne LFBB
 
-Outil **gratuit et non officiel** pour calculer la moyenne de montée d'un joueur de badminton de la LFBB, simuler des résultats et se situer par rapport aux paliers de classement.
+Outil **gratuit et non officiel** pour calculer les moyennes de **montée** et de **descente** d'un joueur de badminton de la LFBB, simuler des résultats et se situer par rapport aux paliers de classement.
 
 ## Utilisation (rien à installer)
 
@@ -19,15 +19,32 @@ Outil **gratuit et non officiel** pour calculer la moyenne de montée d'un joueu
 1. Collez le lien du profil du joueur (`https://lfbb.tournamentsoftware.com/player-profile/…`) ou son numéro d'affiliation, puis **Rechercher**. Le lien est plus fiable et plus rapide que le numéro.
 2. Cliquez sur **Charger ses points** sous la discipline voulue.
 3. Modifiez, réordonnez (glisser-déposer) ou ajoutez des valeurs pour simuler d'autres résultats, puis **Calculer**.
-4. Le panneau de droite situe la moyenne par rapport aux paliers de montée.
+4. Le panneau de droite situe les moyennes par rapport aux paliers de montée (colonne bleue) et de descente (colonne violette), en tenant compte du classement officiel du joueur dans la catégorie sélectionnée.
+5. Le panneau de gauche liste les matchs du joueur ; le trait bleu marque le 20ᵉ match retenu pour la montée.
 
-Vous pouvez aussi saisir les points à la main, sans recherche.
+Vous pouvez aussi saisir les points à la main, sans recherche : séparez les valeurs par des points-virgules (`942; 797; 652; 0; 0(x)`).
+
+**Défaites exclues** : pour la moyenne de descente, une défaite (0) peut être exclue. Cliquez sur le bouton de la case ou écrivez `0(x)` dans le champ de saisie ; la case devient violette.
+
+**Mode clair / foncé** : le bouton en haut à droite bascule entre les deux. Votre choix est mémorisé ; au premier affichage, le mode suit celui de votre système.
 
 ## Règles de calcul
 
 - Seuls les matchs **valides** comptent. Un match sans points ou marqué « Ce résultat n'est pas pris en compte » est ignoré (il n'est **pas** compté comme un 0).
-- Les défaites valides (0 point) sont toujours comptées ; on retire une à une les victoires les plus faibles et on garde la meilleure moyenne. Diviseur minimum : 7.
-- Les matchs affichés sont ceux que la LFBB liste dans l'onglet « Classement » du profil.
+- Les matchs affichés sont ceux que la LFBB liste dans l'onglet « Classement » du profil. On retient les 20 plus récents.
+- **Ordre des matchs** : date décroissante. Un même jour, pour les interclubs (nom de la compétition contenant « interclub »), les défaites valides passent d'abord, puis les victoires par points décroissants ; les tournois gardent l'ordre affiché par la LFBB.
+
+### Moyenne de montée
+Les défaites valides (0 point) sont toujours comptées ; on retire une à une les victoires les plus faibles et on garde la meilleure moyenne. Diviseur minimum : 7.
+
+### Moyenne de descente
+Même principe, sans diviseur minimum, mais les défaites contre un adversaire de classement supérieur sont **exclues** (le bouton de la case permet de corriger au besoin). Chaque défaite exclue est remplacée par un match plus ancien, pris dans l'ordre ci-dessus, pour compléter les 20 matchs.
+
+### Montée et descente de classement
+- Un joueur **monte** quand sa moyenne de montée atteint le palier de montée du classement visé.
+- Un joueur **descend** quand sa moyenne de montée est inférieure au palier de montée de son classement actuel **et** que sa moyenne de descente est inférieure ou égale au palier de descente du classement juste en dessous.
+- La descente ne peut pas dépasser 2 classements d'écart avec la meilleure autre catégorie du joueur.
+- Dans les résultats et le tableau des paliers, les moyennes sont arrondies à l'unité ; le détail des étapes les affiche avec 3 décimales.
 
 Résultats **indicatifs** : seul le classement publié par la LFBB fait foi.
 
@@ -38,7 +55,7 @@ Avant de supprimer ou de remplacer le dossier du calculateur (mise à jour), fer
 ## Données et confidentialité
 
 - Tout s'exécute sur votre ordinateur ; les pages ne sont lues que sur le site de la LFBB, quand vous lancez une recherche.
-- Un cache de 30 minutes est conservé dans le dossier `.calculateur-lfbb` de votre dossier personnel. Cochez « Données fraîches » pour forcer un rechargement.
+- Un cache de 30 minutes est conservé dans le dossier `.calculateur-lfbb` de votre dossier personnel. Cochez « Données fraîches » pour forcer un rechargement, ou cliquez sur **Vider le cache**.
 - Merci de ne pas utiliser l'outil pour des lectures massives. Les données des joueurs restent soumises aux règles de la LFBB et au RGPD : ne les republiez pas sans autorisation.
 
 ## Problèmes fréquents
@@ -46,7 +63,8 @@ Avant de supprimer ou de remplacer le dossier du calculateur (mise à jour), fer
 | Problème | Solution |
 |---|---|
 | Rien ne s'ouvre | Ouvrez l'adresse affichée dans la fenêtre noire (en général http://127.0.0.1:5000). |
-| Résultat ancien ou étrange | Cochez « Données fraîches » et relancez la recherche. |
+| Résultat ancien ou étrange | Cochez « Données fraîches » (ou cliquez sur **Vider le cache**) et relancez la recherche. |
+| « Échec : serveur à mettre à jour ? » en vidant le cache | Le fichier de l'application est trop ancien : téléchargez la dernière version. |
 | « Navigateur indisponible » | Installez Google Chrome ou Microsoft Edge puis relancez l'application. |
 | Le port 5000 est occupé | L'application utilise automatiquement le port suivant ; suivez l'adresse affichée. |
 

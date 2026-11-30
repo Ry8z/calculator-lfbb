@@ -40,7 +40,7 @@ if FROZEN:
     CACHE_DIR = Path(os.environ.get("LFBB_DATA") or (Path.home() / ".calculateur-lfbb")) / "cache"
 else:
     CACHE_DIR = Path(__file__).resolve().parent / ".cache_lfbb"
-CACHE_VERSION = 6
+CACHE_VERSION = 7
 TTL = int(os.environ.get("LFBB_TTL", "1800"))
 GUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 INFLIGHT, SEARCH_CACHE, MEM = {}, {}, {}

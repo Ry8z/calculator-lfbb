@@ -208,9 +208,18 @@ def parse_match(m):
             "joueur": mine, "adversaire": opp, "sets": sets}
 
 
+def cle_interclub(x):
+    """Défaites valides (0 point) d'abord, puis victoires par points décroissants, puis matchs sans points."""
+    p = x["points"]
+    if not x["valide"] or p is None:
+        return (2, 0)
+    return (0, 0) if p == 0 else (1, -p)
+
+
 def ordre_lfbb(matchs):
-    """Date décroissante. Un même jour : les matchs d'interclubs sont classés par points décroissants (ils gardent
-    les places qu'ils occupent), les matchs de tournoi restent dans l'ordre affiché par la LFBB."""
+    """Date décroissante. Un même jour : les matchs d'interclubs sont classés d'abord les défaites valides, puis les
+    victoires par points décroissants (ils gardent les places qu'ils occupent) ; les matchs de tournoi restent dans
+    l'ordre affiché par la LFBB."""
     par_date = {}
     for x in matchs:
         par_date.setdefault(x["date"] or "", []).append(x)
@@ -218,7 +227,7 @@ def ordre_lfbb(matchs):
     for d in sorted(par_date, reverse=True):
         g = list(par_date[d])
         pos = [i for i, x in enumerate(g) if x.get("interclub")]
-        ic = sorted((g[i] for i in pos), key=lambda x: x["points"] if x["points"] is not None else -1, reverse=True)
+        ic = sorted((g[i] for i in pos), key=cle_interclub)
         for p, x in zip(pos, ic):
             g[p] = x
         out += g
