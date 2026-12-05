@@ -41,6 +41,7 @@ if FROZEN:
 else:
     CACHE_DIR = Path(__file__).resolve().parent / ".cache_lfbb"
 CACHE_VERSION = 7
+PREFS_FILE = CACHE_DIR.parent / ("preferences.json" if FROZEN else ".preferences_lfbb.json")
 TTL = int(os.environ.get("LFBB_TTL", "1800"))
 GUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 INFLIGHT, SEARCH_CACHE, MEM = {}, {}, {}
@@ -266,6 +267,43 @@ def charger_rating(q, refresh=False):
     return fut.result(timeout=120), ("prechargement" if deja else "direct"), 0
 
 
+def lire_prefs():
+    try:
+        return nettoyer_prefs(json.loads(PREFS_FILE.read_text(encoding="utf-8")))
+    except Exception:
+        return {"fav": [], "hist": []}
+
+
+def nettoyer_prefs(d):
+    """Ne garde que des entrées simples et bornées (favoris et historique des joueurs)."""
+    out = {"fav": [], "hist": []}
+    if not isinstance(d, dict):
+        return out
+    for cle, maxi in (("fav", 100), ("hist", 30)):
+        liste = d.get(cle)
+        for e in (liste if isinstance(liste, list) else [])[:maxi]:
+            if not isinstance(e, dict) or not isinstance(e.get("g"), str) or not e["g"] or len(e["g"]) > 80:
+                continue
+            cl = e.get("cl") if isinstance(e.get("cl"), dict) else {}
+            t = e.get("t")
+            out[cle].append({
+                "g": e["g"],
+                "n": str(e.get("n", ""))[:120],
+                "a": str(e.get("a", ""))[:30],
+                "c": str(e.get("c", ""))[:120],
+                "cl": {k: str(cl[k])[:4] for k in ("S", "D", "M") if cl.get(k) is not None},
+                "t": int(t) if isinstance(t, (int, float)) and not isinstance(t, bool) else 0,
+            })
+    return out
+
+
+def ecrire_prefs(d):
+    PREFS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PREFS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(nettoyer_prefs(d), ensure_ascii=False), encoding="utf-8")
+    tmp.replace(PREFS_FILE)
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
         raw = body if isinstance(body, bytes) else body.encode("utf-8")
@@ -282,6 +320,8 @@ class Handler(BaseHTTPRequestHandler):
             if PAGE.exists():
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             return self._send(404, "Fichier HTML introuvable", "text/plain; charset=utf-8")
+        if u.path == "/api/prefs":
+            return self._send(200, json.dumps(lire_prefs(), ensure_ascii=False))
         if u.path == "/api/clear":
             return self._send(200, json.dumps({"vide": vider_cache()}))
         routes = {"/api/player": charger_joueur, "/api/rating": charger_rating}
@@ -302,6 +342,26 @@ class Handler(BaseHTTPRequestHandler):
                 log(f"[api] {u.path} ERREUR après {time.time() - t0:.1f}s : {e}")
                 return self._send(502, json.dumps({"erreur": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
         self._send(404, json.dumps({"erreur": "Introuvable"}))
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path != "/api/prefs":
+            return self._send(404, json.dumps({"erreur": "Introuvable"}))
+        origine = self.headers.get("Origin")
+        if origine and origine != "http://" + (self.headers.get("Host") or ""):
+            return self._send(403, json.dumps({"erreur": "Origine refusée"}))
+        if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            return self._send(415, json.dumps({"erreur": "JSON attendu"}))
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > 200_000:
+                return self._send(413, json.dumps({"erreur": "Taille invalide"}))
+            ecrire_prefs(json.loads(self.rfile.read(n).decode("utf-8")))
+            return self._send(200, json.dumps({"ok": True}))
+        except (ValueError, UnicodeDecodeError):
+            return self._send(400, json.dumps({"erreur": "JSON invalide"}))
+        except OSError as e:
+            return self._send(500, json.dumps({"erreur": f"Écriture impossible : {e}"}, ensure_ascii=False))
 
     def log_message(self, fmt, *args):
         pass
